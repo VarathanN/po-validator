@@ -1,0 +1,19 @@
+{
+  "document": "sample_po_02.pdf",
+  "expected": {
+    "po_number": "PO-2026-002",
+    "po_date": "2026-10-15",
+    "delivery_date": null,
+    "currency": "INR",
+    "supplier_name": "APEX INDUSTRIAL COMPONENTS",
+    "supplier_address": null,
+    "supplier_gstin": null,
+    "line_items": [
+      {"item_code": "BOLT-M8", "description": "Hex bolt, M8 x 40 mm", "quantity": 50, "unit": null, "unit_price": 12.5, "tax_rate": 18, "line_total": 625}
+    ],
+    "subtotal": 625,
+    "tax_total": 112.5,
+    "grand_total": 737.5
+  },
+  "expected_validation_flags": []
+}

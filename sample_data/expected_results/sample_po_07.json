@@ -1,0 +1,19 @@
+{
+  "document": "sample_po_07.pdf",
+  "expected": {
+    "po_number": "PO-2026-007",
+    "po_date": "2026-11-12",
+    "delivery_date": null,
+    "currency": "INR",
+    "supplier_name": "APEX INDUSTRIAL COMPONENTS",
+    "supplier_address": null,
+    "supplier_gstin": null,
+    "line_items": [
+      {"item_code": "MOTOR-1", "description": "1 HP electric motor", "quantity": 10, "unit": "each", "unit_price": 500, "tax_rate": 18, "line_total": 5100}
+    ],
+    "subtotal": 5100,
+    "tax_total": 918,
+    "grand_total": 6018
+  },
+  "expected_validation_flags": ["line_total_mismatch"]
+}

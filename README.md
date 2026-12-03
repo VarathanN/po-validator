@@ -1,31 +1,58 @@
 # Purchase Order Processing POC
 
-A self-contained proof of concept for extracting purchase order data from PDFs,
-validating it against business rules and SQLite reference data, and supporting
-human review and approval.
+A local proof of concept for extracting purchase-order data from PDFs, checking
+it against deterministic rules and SQLite reference data, and supporting human
+review, correction, approval, rejection, and export.
 
-## Repository layout
+## Stack and scope
 
-```text
-backend/    FastAPI service
-frontend/   Next.js + TypeScript application
-sample_data/
-  purchase_orders/
-  expected_results/
-```
+- Next.js + TypeScript frontend
+- FastAPI + SQLAlchemy backend
+- SQLite database and local PDF storage
+- PyMuPDF text extraction (digital PDFs; OCR is not included)
+- Ollama structured extraction, default model `qwen2.5:3b`
 
-The application is intentionally local-first: SQLite and uploaded documents are
-stored on the local filesystem. Authentication, cloud infrastructure, OCR, and
-background job processing are out of scope for this POC.
+The sample PDFs are generated locally and include missing data, an unknown item,
+a reference-price mismatch, a duplicate PO number, and an arithmetic error.
+Ground-truth JSON files are kept separately for evaluation. This POC has no
+authentication, cloud services, or background workers.
 
 ## Prerequisites
 
-- Node.js 20.9+
 - Python 3.11+
-- An LLM API key for actual document extraction (provider configuration will be
-  added with the extraction implementation)
+- Node.js 20.9+
+- [Ollama](https://ollama.com/download)
 
-## Start the frontend
+## Initialize the database and sample PDFs
+
+From the repository root, in PowerShell:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python ..\sample_data\generate_samples.py
+python seed_database.py
+ollama pull qwen2.5:3b
+```
+
+If PowerShell cannot find `python` after installing it, restart the terminal or
+VS Code and try again. Ollama must be running locally at
+`http://localhost:11434`; set `OLLAMA_BASE_URL` or `OLLAMA_MODEL` in
+`backend/.env` to override the defaults.
+
+## Start the application
+
+Start the backend from `backend/`:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload
+```
+
+In another terminal, start the frontend:
 
 ```powershell
 cd frontend
@@ -33,23 +60,38 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>.
+Open <http://localhost:3000>. API documentation is at
+<http://localhost:8000/docs>. SQLite is stored in `backend/data/` and uploaded
+PDFs in `backend/storage/uploads/`.
 
-## Start the backend
+## Demonstrate the workflow
+
+1. Select one of the seeded PDFs or upload another digital PDF.
+2. Run extraction; Ollama returns structured data which is saved as the
+   original extraction and the initial editable purchase order.
+3. Review validation results, correct the PO or line items, then save to rerun
+   validation.
+4. Approve once blocking errors are resolved, or reject with an optional reason.
+5. Download approved JSON or CSV from the top navigation.
+
+The evaluation calls the same PDF, Ollama, persistence, and validation pipeline
+as the application; it never uses expected JSON to populate PO records:
 
 ```powershell
 cd backend
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+python evaluate_samples.py
 ```
 
-The API health endpoint is available at <http://localhost:8000/health>, with
-interactive API documentation at <http://localhost:8000/docs>.
+Evaluation resets only the seeded sample documents' prior application
+extractions/decisions before processing them again. It reports extraction
+field-level accuracy, expected validation flags, validation findings, and
+failed attempts. Ollama must be running and the configured model pulled first.
 
-## Project status
+## Tests
 
-This is the initial scaffold. PDF processing, database models and seeding,
-extraction, validation, review, approval, export, and evaluation are subsequent
-implementation milestones.
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m pytest
+```

@@ -1,0 +1,19 @@
+{
+  "document": "sample_po_05.pdf",
+  "expected": {
+    "po_number": "PO-2026-005",
+    "po_date": "2026-10-27",
+    "delivery_date": null,
+    "currency": "INR",
+    "supplier_name": "APEX INDUSTRIAL COMPONENTS",
+    "supplier_address": null,
+    "supplier_gstin": null,
+    "line_items": [
+      {"item_code": "FILTER-X9", "description": "Replacement filter cartridge", "quantity": 3, "unit": null, "unit_price": 100, "tax_rate": 18, "line_total": 300}
+    ],
+    "subtotal": 300,
+    "tax_total": 54,
+    "grand_total": 354
+  },
+  "expected_validation_flags": ["unknown_product"]
+}

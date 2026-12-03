@@ -1,0 +1,19 @@
+{
+  "document": "sample_po_06.pdf",
+  "expected": {
+    "po_number": "PO-2026-001",
+    "po_date": "2026-11-05",
+    "delivery_date": null,
+    "currency": "INR",
+    "supplier_name": "ZENITH HARDWARE",
+    "supplier_address": "7 Foundry Street, Mumbai",
+    "supplier_gstin": null,
+    "line_items": [
+      {"item_code": "WRENCH-10", "description": "Adjustable wrench, 10 inch", "quantity": 8, "unit": "each", "unit_price": 99, "tax_rate": 18, "line_total": 792}
+    ],
+    "subtotal": 792,
+    "tax_total": 142.56,
+    "grand_total": 934.56
+  },
+  "expected_validation_flags": ["duplicate_po_number"]
+}

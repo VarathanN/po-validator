@@ -5,6 +5,7 @@
 
 # Python
 __pycache__/
+.pytest_cache/
 *.py[cod]
 .venv/
 venv/
@@ -14,6 +15,8 @@ venv/
 *.sqlite
 *.sqlite3
 uploads/
+/backend/data/
+/backend/storage/
 
 # Node.js / Next.js
 node_modules/

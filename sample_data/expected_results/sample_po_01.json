@@ -1,0 +1,20 @@
+{
+  "document": "sample_po_01.pdf",
+  "expected": {
+    "po_number": "PO-2026-001",
+    "po_date": "2026-10-12",
+    "delivery_date": "2026-10-20",
+    "currency": "INR",
+    "supplier_name": "MERIDIAN OFFICE SUPPLY",
+    "supplier_address": "18 Market Road, Pune, Maharashtra",
+    "supplier_gstin": "27AABCM1234C1Z5",
+    "line_items": [
+      {"item_code": "PPR-A4", "description": "A4 copier paper, 500-sheet ream", "quantity": 20, "unit": "ream", "unit_price": 125, "tax_rate": 18, "line_total": 2500},
+      {"item_code": "PEN-BLUE", "description": "Blue ballpoint pen", "quantity": 100, "unit": "each", "unit_price": 8, "tax_rate": 12, "line_total": 800}
+    ],
+    "subtotal": 3300,
+    "tax_total": 546,
+    "grand_total": 3846
+  },
+  "expected_validation_flags": []
+}

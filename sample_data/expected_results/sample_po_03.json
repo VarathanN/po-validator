@@ -1,0 +1,19 @@
+{
+  "document": "sample_po_03.pdf",
+  "expected": {
+    "po_number": "PO-2026-003",
+    "po_date": null,
+    "delivery_date": "2026-11-08",
+    "currency": "INR",
+    "supplier_name": "NORTHSTAR PACKAGING CO.",
+    "supplier_address": null,
+    "supplier_gstin": null,
+    "line_items": [
+      {"item_code": "BOX-L", "description": "Large corrugated shipping box", "quantity": 30, "unit": "boxes", "unit_price": 40, "tax_rate": 5, "line_total": 1200}
+    ],
+    "subtotal": 1200,
+    "tax_total": 60,
+    "grand_total": 1260
+  },
+  "expected_validation_flags": ["missing_required_field"]
+}

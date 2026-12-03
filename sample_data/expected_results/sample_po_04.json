@@ -1,0 +1,19 @@
+{
+  "document": "sample_po_04.pdf",
+  "expected": {
+    "po_number": "PO-2026-004",
+    "po_date": "2026-10-25",
+    "delivery_date": "2026-11-03",
+    "currency": "INR",
+    "supplier_name": "MERIDIAN OFFICE SUPPLY",
+    "supplier_address": "18 Market Road, Pune, Maharashtra",
+    "supplier_gstin": "27AABCM1234C1Z5",
+    "line_items": [
+      {"item_code": "PPR-A4", "description": "A4 copier paper, 500-sheet ream", "quantity": 10, "unit": "ream", "unit_price": 135, "tax_rate": 18, "line_total": 1350}
+    ],
+    "subtotal": 1350,
+    "tax_total": 243,
+    "grand_total": 1593
+  },
+  "expected_validation_flags": ["price_mismatch"]
+}
