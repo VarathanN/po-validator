@@ -58,6 +58,89 @@ type DocumentDetail = DocumentSummary & {
   approval_reason: string | null;
 };
 
+type DatabaseTableKey =
+  | "documents"
+  | "purchase_orders"
+  | "validation_results"
+  | "suppliers"
+  | "products"
+  | "approvals";
+
+type DatabaseRow = Record<string, unknown>;
+type DatabaseSnapshot = Record<DatabaseTableKey, DatabaseRow[]>;
+
+const DATABASE_TABLES: {
+  key: DatabaseTableKey;
+  label: string;
+  columns: { key: string; label: string }[];
+}[] = [
+  {
+    key: "documents",
+    label: "Documents",
+    columns: [
+      { key: "id", label: "ID" },
+      { key: "original_filename", label: "File name" },
+      { key: "status", label: "Status" },
+      { key: "error_message", label: "Error" },
+      { key: "created_at", label: "Created" },
+    ],
+  },
+  {
+    key: "purchase_orders",
+    label: "Purchase orders",
+    columns: [
+      { key: "id", label: "ID" },
+      { key: "document_id", label: "Document ID" },
+      { key: "document", label: "Document" },
+      { key: "original_extraction", label: "Original extraction" },
+      { key: "corrected_data", label: "Corrected data" },
+    ],
+  },
+  {
+    key: "validation_results",
+    label: "Validations",
+    columns: [
+      { key: "id", label: "ID" },
+      { key: "document_id", label: "Document ID" },
+      { key: "document", label: "Document" },
+      { key: "result", label: "Result" },
+      { key: "created_at", label: "Created" },
+    ],
+  },
+  {
+    key: "suppliers",
+    label: "Suppliers",
+    columns: [
+      { key: "id", label: "ID" },
+      { key: "name", label: "Name" },
+      { key: "address", label: "Address" },
+      { key: "gstin", label: "GSTIN" },
+    ],
+  },
+  {
+    key: "products",
+    label: "Products",
+    columns: [
+      { key: "code", label: "Code" },
+      { key: "description", label: "Description" },
+      { key: "unit_price", label: "Unit price" },
+      { key: "currency", label: "Currency" },
+    ],
+  },
+  {
+    key: "approvals",
+    label: "Approvals",
+    columns: [
+      { key: "id", label: "ID" },
+      { key: "document_id", label: "Document ID" },
+      { key: "document", label: "Document" },
+      { key: "decision", label: "Decision" },
+      { key: "reason", label: "Reason" },
+      { key: "created_at", label: "Created" },
+    ],
+  },
+];
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, init);
   if (!response.ok) {
@@ -82,8 +165,109 @@ function StatusBadge({ value }: { value: string | null }) {
   return <span className={`badge badge-${status}`}>{value ?? "Pending"}</span>;
 }
 
+function DatabaseCell({ value }: { value: unknown }) {
+  if (value === null || value === undefined || value === "") {
+    return <span className="database-null">—</span>;
+  }
+  if (typeof value === "object") {
+    return (
+      <details className="database-json">
+        <summary>View JSON</summary>
+        <pre>{JSON.stringify(value, null, 2)}</pre>
+      </details>
+    );
+  }
+  return String(value);
+}
+
+function DatabaseBrowser({
+  data,
+  activeTable,
+  loading,
+  onSelectTable,
+  onRefresh,
+}: {
+  data: DatabaseSnapshot | null;
+  activeTable: DatabaseTableKey;
+  loading: boolean;
+  onSelectTable: (table: DatabaseTableKey) => void;
+  onRefresh: () => void;
+}) {
+  const tableConfig = DATABASE_TABLES.find((table) => table.key === activeTable)!;
+  const rows = data?.[activeTable] ?? [];
+
+  return (
+    <section className="database-panel">
+      <div className="database-heading">
+        <div>
+          <p className="eyebrow">SQLITE CONTENTS</p>
+          <h2>Database tables</h2>
+          <p>Read-only view of the records currently stored by the app.</p>
+        </div>
+        <button className="button button-secondary" type="button" disabled={loading} onClick={onRefresh}>
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      <div className="database-tabs" role="tablist" aria-label="Database tables">
+        {DATABASE_TABLES.map((table) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTable === table.key}
+            className={`database-tab ${activeTable === table.key ? "active" : ""}`}
+            key={table.key}
+            onClick={() => onSelectTable(table.key)}
+          >
+            {table.label}
+            <span>{data?.[table.key].length ?? "—"}</span>
+          </button>
+        ))}
+      </div>
+      <div className="database-table-heading">
+        <div>
+          <h3>{tableConfig.label}</h3>
+          <span>{rows.length} {rows.length === 1 ? "row" : "rows"}</span>
+        </div>
+        <span className="read-only-label">Read only</span>
+      </div>
+      {loading && !data ? (
+        <div className="database-empty">Loading database records…</div>
+      ) : rows.length === 0 ? (
+        <div className="database-empty">This table has no records yet.</div>
+      ) : (
+        <div className="database-grid-scroll">
+          <table className="database-grid">
+            <thead>
+              <tr>
+                {tableConfig.columns.map((column) => (
+                  <th key={column.key}>{column.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={String(row.id ?? row.code ?? index)}>
+                  {tableConfig.columns.map((column) => (
+                    <td key={column.key}>
+                      <DatabaseCell value={row[column.key]} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Home() {
+  const [view, setView] = useState<"review" | "database">("review");
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [database, setDatabase] = useState<DatabaseSnapshot | null>(null);
+  const [activeTable, setActiveTable] = useState<DatabaseTableKey>("documents");
+  const [databaseLoading, setDatabaseLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [order, setOrder] = useState<PurchaseOrder | null>(null);
@@ -94,6 +278,16 @@ export default function Home() {
   const refreshDocuments = useCallback(async () => {
     const result = await request<DocumentSummary[]>("/api/documents");
     setDocuments(result);
+  }, []);
+
+  const refreshDatabase = useCallback(async () => {
+    setDatabaseLoading(true);
+    try {
+      const result = await request<DatabaseSnapshot>("/api/database");
+      setDatabase(result);
+    } finally {
+      setDatabaseLoading(false);
+    }
   }, []);
 
   const refreshDetail = useCallback(async (id: string) => {
@@ -107,6 +301,14 @@ export default function Home() {
       setError(reason instanceof Error ? reason.message : "Could not load documents");
     });
   }, [refreshDocuments]);
+
+  useEffect(() => {
+    if (view === "database") {
+      refreshDatabase().catch((reason: unknown) => {
+        setError(reason instanceof Error ? reason.message : "Could not load database");
+      });
+    }
+  }, [view, refreshDatabase]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -201,6 +403,25 @@ export default function Home() {
         </a>
         <div className="topbar-right">
           <span className="local-indicator"><i /> Local workspace</span>
+          <div className="view-switch" aria-label="Application view">
+            <button
+              type="button"
+              className={view === "review" ? "active" : ""}
+              onClick={() => setView("review")}
+            >
+              Review
+            </button>
+            <button
+              type="button"
+              className={view === "database" ? "active" : ""}
+              onClick={() => {
+                setError("");
+                setView("database");
+              }}
+            >
+              Database
+            </button>
+          </div>
           <a className="export-link" href={`${API_URL}/api/exports/approved.csv`}>
             Export approved CSV
           </a>
@@ -212,26 +433,46 @@ export default function Home() {
 
       <section className="page-heading">
         <div>
-          <p className="eyebrow">PURCHASE ORDER WORKSPACE</p>
-          <h1>Document review</h1>
+          <p className="eyebrow">
+            {view === "review" ? "PURCHASE ORDER WORKSPACE" : "DATABASE BROWSER"}
+          </p>
+          <h1>{view === "review" ? "Document review" : "Current database"}</h1>
           <p className="subheading">
-            Extract, validate, and review purchase orders before approval.
+            {view === "review"
+              ? "Extract, validate, and review purchase orders before approval."
+              : "Browse the current documents, extracted data, and reference tables."}
           </p>
         </div>
-        <label className={`upload-button ${busy ? "disabled" : ""}`}>
-          <span>＋</span> Upload purchase order
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            disabled={busy}
-            onChange={uploadFile}
-          />
-        </label>
+        {view === "review" && (
+          <label className={`upload-button ${busy ? "disabled" : ""}`}>
+            <span>＋</span> Upload purchase order
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              disabled={busy}
+              onChange={uploadFile}
+            />
+          </label>
+        )}
       </section>
 
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
 
+      {view === "database" ? (
+        <DatabaseBrowser
+          data={database}
+          activeTable={activeTable}
+          loading={databaseLoading}
+          onSelectTable={setActiveTable}
+          onRefresh={() => {
+            setError("");
+            refreshDatabase().catch((reason: unknown) => {
+              setError(reason instanceof Error ? reason.message : "Could not refresh database");
+            });
+          }}
+        />
+      ) : (
       <section className="workspace">
         <aside className="document-panel">
           <div className="panel-heading">
@@ -578,6 +819,7 @@ export default function Home() {
           )}
         </section>
       </section>
+      )}
     </main>
   );
 }

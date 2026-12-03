@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_session
 from .config import UPLOAD_DIR
-from .models import Approval, Document, PurchaseOrder, ValidationResult
+from .models import Approval, Document, Product, PurchaseOrder, Supplier, ValidationResult
 from .schemas import DecisionInput, DocumentDetail, PurchaseOrderData
 from .service import process_document, save_corrected_purchase_order
 
@@ -133,6 +133,90 @@ def list_documents(session: Session = Depends(get_session)) -> list[dict]:
             }
         )
     return result
+
+
+@app.get("/api/database")
+def browse_database(session: Session = Depends(get_session)) -> dict[str, list[dict]]:
+    documents = session.scalars(
+        select(Document).order_by(Document.created_at.desc(), Document.original_filename)
+    ).all()
+    document_names = {
+        document.id: document.original_filename for document in documents
+    }
+
+    return {
+        "documents": [
+            {
+                "id": document.id,
+                "original_filename": document.original_filename,
+                "status": document.status,
+                "error_message": document.error_message,
+                "created_at": document.created_at,
+            }
+            for document in documents
+        ],
+        "purchase_orders": [
+            {
+                "id": purchase_order.id,
+                "document_id": purchase_order.document_id,
+                "document": document_names.get(purchase_order.document_id),
+                "original_extraction": purchase_order.original_extraction,
+                "corrected_data": purchase_order.corrected_data,
+            }
+            for purchase_order in session.scalars(
+                select(PurchaseOrder).order_by(PurchaseOrder.id)
+            ).all()
+        ],
+        "validation_results": [
+            {
+                "id": validation.id,
+                "document_id": validation.document_id,
+                "document": document_names.get(validation.document_id),
+                "result": validation.result,
+                "created_at": validation.created_at,
+            }
+            for validation in session.scalars(
+                select(ValidationResult).order_by(
+                    ValidationResult.created_at.desc(),
+                    ValidationResult.id.desc(),
+                )
+            ).all()
+        ],
+        "suppliers": [
+            {
+                "id": supplier.id,
+                "name": supplier.name,
+                "address": supplier.address,
+                "gstin": supplier.gstin,
+            }
+            for supplier in session.scalars(select(Supplier).order_by(Supplier.name)).all()
+        ],
+        "products": [
+            {
+                "code": product.code,
+                "description": product.description,
+                "unit_price": product.unit_price,
+                "currency": product.currency,
+            }
+            for product in session.scalars(select(Product).order_by(Product.code)).all()
+        ],
+        "approvals": [
+            {
+                "id": approval.id,
+                "document_id": approval.document_id,
+                "document": document_names.get(approval.document_id),
+                "decision": approval.decision,
+                "reason": approval.reason,
+                "created_at": approval.created_at,
+            }
+            for approval in session.scalars(
+                select(Approval).order_by(
+                    Approval.created_at.desc(),
+                    Approval.id.desc(),
+                )
+            ).all()
+        ],
+    }
 
 
 @app.post("/api/documents", status_code=status.HTTP_201_CREATED)

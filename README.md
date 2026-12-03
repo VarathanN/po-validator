@@ -15,13 +15,15 @@ review, correction, approval, rejection, and export.
 The sample PDFs are generated locally and include missing data, an unknown item,
 a reference-price mismatch, a duplicate PO number, and an arithmetic error.
 Ground-truth JSON files are kept separately for evaluation. This POC has no
-authentication, cloud services, or background workers.
+authentication, cloud file storage, or background workers. Extraction calls the
+configured Ollama-compatible endpoint, which can be remote or local.
 
 ## Prerequisites
 
 - Python 3.11+
 - Node.js 20.9+
-- [Ollama](https://ollama.com/download)
+- An Ollama-compatible API endpoint; local [Ollama](https://ollama.com/download)
+  is optional if you use the configured remote endpoint
 
 ## Initialize the database and sample PDFs
 
@@ -35,7 +37,6 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python ..\sample_data\generate_samples.py
 python seed_database.py
-ollama pull qwen2.5:3b
 ```
 
 If PowerShell cannot find `python` after installing it, restart the terminal or
@@ -43,6 +44,8 @@ VS Code and try again. The default Ollama-compatible endpoint is configured in
 `backend/.env.example`. Copy it to `backend/.env.local`, then set `API_KEY`
 there. The `.env.local` file is ignored by Git; do not commit or share the key.
 Set `OLLAMA_BASE_URL` or `OLLAMA_MODEL` in that file to override the defaults.
+Only if you switch to local Ollama, start it and run
+`ollama pull qwen2.5:3b`.
 
 ## Start the application
 
@@ -96,3 +99,6 @@ cd backend
 .\.venv\Scripts\Activate.ps1
 python -m pytest
 ```
+
+For the request lifecycle, real-document testing, reference-data changes, and
+local-model/privacy options, see the [application guide](docs/APP_GUIDE.md).

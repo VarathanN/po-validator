@@ -11,8 +11,8 @@ SAMPLE_DATA_DIR = REPOSITORY_DIR / "sample_data"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(BACKEND_DIR / ".env.local")
+load_dotenv(BACKEND_DIR / ".env")
 
 OLLAMA_BASE_URL = os.getenv(
     "OLLAMA_BASE_URL",

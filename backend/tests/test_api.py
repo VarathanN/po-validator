@@ -147,6 +147,26 @@ def test_original_pdf_is_served_inline(api_client: TestClient):
     assert response.headers["content-disposition"].startswith("inline")
 
 
+def test_database_browser_returns_table_rows_without_storage_paths(
+    api_client: TestClient,
+):
+    response = api_client.get("/api/database")
+
+    assert response.status_code == 200
+    tables = response.json()
+    assert {
+        "documents",
+        "purchase_orders",
+        "validation_results",
+        "suppliers",
+        "products",
+        "approvals",
+    } == set(tables)
+    assert tables["documents"][0]["original_filename"] == "order.pdf"
+    assert tables["purchase_orders"][0]["document"] == "order.pdf"
+    assert "storage_path" not in tables["documents"][0]
+
+
 def test_approval_is_blocked_when_validation_has_errors(api_client: TestClient):
     invalid_order = valid_purchase_order()
     invalid_order["line_items"][0]["item_code"] = "UNKNOWN"
