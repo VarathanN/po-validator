@@ -39,9 +39,10 @@ ollama pull qwen2.5:3b
 ```
 
 If PowerShell cannot find `python` after installing it, restart the terminal or
-VS Code and try again. Ollama must be running locally at
-`http://localhost:11434`; set `OLLAMA_BASE_URL` or `OLLAMA_MODEL` in
-`backend/.env` to override the defaults.
+VS Code and try again. The default Ollama-compatible endpoint is configured in
+`backend/.env.example`. Copy it to `backend/.env.local`, then set `API_KEY`
+there. The `.env.local` file is ignored by Git; do not commit or share the key.
+Set `OLLAMA_BASE_URL` or `OLLAMA_MODEL` in that file to override the defaults.
 
 ## Start the application
 

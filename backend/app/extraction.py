@@ -3,7 +3,7 @@ import json
 import httpx
 from pydantic import ValidationError
 
-from .config import OLLAMA_BASE_URL, OLLAMA_MODEL
+from .config import OLLAMA_API_KEY, OLLAMA_BASE_URL, OLLAMA_MODEL
 from .schemas import PurchaseOrderData
 
 
@@ -21,7 +21,13 @@ async def extract_purchase_order(document_text: str) -> PurchaseOrderData:
                 "role": "system",
                 "content": (
                     "Extract purchase order data from the supplied document. "
-                    "Return only the requested schema. Use null for missing values; "
+                    "Return only JSON matching the supplied schema and use its exact "
+                    "property names. At the top level, use po_number (never "
+                    "purchase_order_number), supplier_name (never supplier), "
+                    "supplier_address, supplier_gstin, po_date, delivery_date, "
+                    "currency, line_items, subtotal, tax_total, and grand_total. "
+                    "For each line item use item_code, description, quantity, unit, "
+                    "unit_price, tax_rate, and line_total. Use null for missing values; "
                     "do not infer or invent values. Keep line items in document order. "
                     "Amounts are before tax unless the document explicitly says otherwise. "
                     "Normalize dates to YYYY-MM-DD and currency to its ISO code when stated."
@@ -31,22 +37,31 @@ async def extract_purchase_order(document_text: str) -> PurchaseOrderData:
         ],
         "options": {"temperature": 0},
     }
+    headers = (
+        {"Authorization": f"Bearer {OLLAMA_API_KEY}"}
+        if OLLAMA_API_KEY
+        else {}
+    )
 
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(120.0, connect=5.0)
         ) as client:
-            response = await client.post(f"{OLLAMA_BASE_URL}/api/chat", json=payload)
+            response = await client.post(
+                f"{OLLAMA_BASE_URL}/api/chat",
+                json=payload,
+                headers=headers,
+            )
             response.raise_for_status()
             body = response.json()
     except httpx.RequestError as error:
         raise ExtractionError(
-            f"Could not reach Ollama at {OLLAMA_BASE_URL}. Start Ollama and pull "
-            f"the configured model with `ollama pull {OLLAMA_MODEL}`."
+            f"Could not reach the configured Ollama endpoint at {OLLAMA_BASE_URL}."
         ) from error
     except httpx.HTTPStatusError as error:
-        detail = error.response.text[:500]
-        raise ExtractionError(f"Ollama returned HTTP {error.response.status_code}: {detail}") from error
+        raise ExtractionError(
+            f"Ollama returned HTTP {error.response.status_code}. Check the endpoint, API key, and configured model."
+        ) from error
     except json.JSONDecodeError as error:
         raise ExtractionError("Ollama returned an invalid response") from error
 
